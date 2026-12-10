@@ -1,0 +1,10 @@
+# Data, weights and results: large, or contain private photos
+dataset/
+runs/
+export/
+*.pt
+*.onnx
+*.log
+*.jpg
+__pycache__/
+.venv/

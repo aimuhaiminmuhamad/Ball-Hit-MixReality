@@ -19,3 +19,13 @@ PerformanceTestRun*.*
 StreamingAssets*
 buildInfo.txt
 Packages/packages-lock.json
+
+# Private: photos of a real home, personal settings
+/BallDataset/
+.claude/settings.local.json
+
+# Unity Asset Store assets: licence forbids redistribution, see README
+/Assets/Dark UI/
+/Assets/Dark UI.meta
+/Assets/RPG Monster DUO PBR Polyart/
+/Assets/RPG Monster DUO PBR Polyart.meta

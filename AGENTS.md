@@ -6,7 +6,8 @@ A Unity sample project showing five scenes (`CameraViewer`, `CameraToWorld`, `Br
 
 For setup, build steps, SDK versions, and project layout, read:
 
-- `README.md` — official setup, sample descriptions, troubleshooting, bug-report template
+- `README.md` — this repository's game (Ball Hit MR): setup and how to play
+- `README_META.md` — Meta's official setup, sample descriptions, troubleshooting, bug-report template
 - `ProjectSettings/ProjectVersion.txt` — Unity editor version
 - `Packages/manifest.json` — Unity package versions (MRUK, Unity Inference Engine)
 - `Assets/PassthroughCameraApiSamples/` — all sample scenes, scripts, and the `StartScene` menu

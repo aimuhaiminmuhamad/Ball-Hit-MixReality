@@ -1,111 +1,121 @@
-# Unity-PassthroughCameraAPISamples
+# Ball Hit MR
 
-## Project Overview
+A mixed reality game for Meta Quest 3: **throw a real ball at virtual monsters in your room.**
 
-The **Unity-PassthroughCameraAPISamples** project helps Unity developers access Quest camera data using the **PassthroughCameraAccess** component from the Mixed Reality Utility Kit (MRUK). This component provides direct access to headset cameras with enhanced functionality including:
-- **Precise timestamps** for better camera-world alignment
-- **Simultaneous access to both cameras** (left and right)
-- **Complete camera metadata** including intrinsics, extrinsics, and pose information
+The headset cameras find your ball with a custom YOLO model, and the room scan decides where the monsters appear.
 
-The project includes **five sample scenes** demonstrating various use cases:
+> [!NOTE]
+> This project is built on a copy of Meta's [Unity-PassthroughCameraApiSamples](https://github.com/oculus-samples/Unity-PassthroughCameraApiSamples). The original sample scenes are still included, and Meta's README is kept in [README_META.md](./README_META.md). This project is not affiliated with or endorsed by Meta.
 
-| CameraToWorld | BrightnessEstimation | MultiObjectDectection | ShaderSample |
+## Features
+
+- **Real ball tracking** with the Passthrough Camera API and a YOLO11n model running on the headset
+- **Choose your ball:** lock the ball you want to play with before the round starts
+- **Monsters on your floor**, placed with the room scan (MRUK)
+- **60-second rounds** with score and high score
+- **No boundary:** play without the Guardian grid
+- **Dataset recorder** to collect photos and train the model on your own ball
+
+## How to play
+
+1. Clear the play area.
+2. Start the game and allow camera and spatial data access.
+3. Hold the ball in front of you and press **A** to lock it.
+4. Press **A** to play, then hit the monsters with the ball.
+
+| Control | Action |
+|---|---|
+| Trigger or hand pinch | Press a button |
+| A | Lock ball / play / scan the room if none is found |
+| B | Change ball |
+| X / Y | Take one photo / start or stop automatic photos (dataset recorder) |
+
+| Monster | Points |
+|---|---|
+| Slime | 10 |
+| Turtle | 20 |
+
+> [!WARNING]
+> The Guardian boundary is off, so **nothing warns you before you reach a wall or furniture**. Clear the area and keep people and pets away.
+
+## Requirements
+
+- Meta Quest 3 or 3S, with developer mode on and a scanned room (Space Setup). Tested on Quest 3 only.
+- Unity **6000.0.66f2** with Android Build Support
+
+The Meta XR and Unity Inference Engine packages install automatically when the project opens.
+
+> [!IMPORTANT]
+> The camera does not work in the Unity Editor or XR Simulator. Test on a headset.
+
+## Setup
+
+1. Clone this repository.
+2. Open the project in Unity.
+3. Import the third-party assets below, which cannot be redistributed here. Keep their default folders.
+4. Open `Assets/[Project]/Scenes/BallHitGame.unity`.
+5. Build for Android and install on the headset.
+
+| Asset | Used for | Folder |
+|---|---|---|
+| [RPG Monster DUO PBR Polyart](https://assetstore.unity.com/packages/3d/characters/creatures/rpg-monster-duo-pbr-polyart-157762) | Monsters | `Assets/RPG Monster DUO PBR Polyart` |
+| [Dark Theme UI](https://assetstore.unity.com/packages/2d/gui/dark-theme-ui-199010) | Menus | `Assets/Dark UI` |
+
+Without them, the monsters and parts of the menus are missing.
+
+## How it works
+
+```
+Headset camera → YOLO (finds the ball) → 3D position → ball collider → hits a monster → score
+                                                                           ↑
+                                             Room scan (MRUK) → monsters on the floor
+```
+
+| Folder | Contents |
+|---|---|
+| `Assets/[Project]/` | The game: scene, scripts, prefabs, ball model |
+| `Training/` | [Code to train the ball model](./Training/README.md) |
+| `docs/` | [Development notes](./docs/PENGALAMAN_DEVELOPMENT.md) (in Indonesian) |
+| `.claude/skills/quest-mr-dev/` | Skill for developing this game with Claude Code |
+| `Assets/PassthroughCameraApiSamples/` | Meta's original samples |
+
+## Known limitations
+
+- The model was trained on one ball in one room, so it may miss other balls or lighting. See [Training](./Training/README.md).
+- The timer keeps running while the headset is off.
+- Monsters may still appear outside the room if the scan does not match it. Redo Space Setup if this happens.
+
+## Passthrough Camera API
+
+From Meta's original README:
+
+> The **Unity-PassthroughCameraAPISamples** project helps Unity developers access Quest camera data using the **PassthroughCameraAccess** component from the Mixed Reality Utility Kit (MRUK). This component provides direct access to headset cameras with enhanced functionality including:
+> - **Precise timestamps** for better camera-world alignment
+> - **Simultaneous access to both cameras** (left and right)
+> - **Complete camera metadata** including intrinsics, extrinsics, and pose information
+
+### Sample scenes
+
+| CameraToWorld | BrightnessEstimation | MultiObjectDetection | ShaderSample |
 |:-------------:|:--------------------:|:---------------------:|:------------:|
-| ![GIF 1](./Media/CameraToWorld.gif) | ![GIF 2](./Media/BrightnessEstimation.gif) | ![GIF 3](./Media/ObjectDetectionSentis.gif) | ![GIF 4](./Media/ShaderSample.gif) |
+| ![CameraToWorld sample](./Media/CameraToWorld.gif) | ![BrightnessEstimation sample](./Media/BrightnessEstimation.gif) | ![MultiObjectDetection sample](./Media/ObjectDetectionSentis.gif) | ![ShaderSample sample](./Media/ShaderSample.gif) |
 
-## Documentation
+* **[`CameraViewer`](./Assets/PassthroughCameraApiSamples/CameraViewer)** - Displays a 2D canvas with camera feed
+* **[`CameraToWorld`](./Assets/PassthroughCameraApiSamples/CameraToWorld)** - Aligns RGB camera pose with Passthrough and transforms 2D coordinates to 3D world space rays
+* **[`BrightnessEstimation`](./Assets/PassthroughCameraApiSamples/BrightnessEstimation)** - Adapts the experience based on environment brightness
+* **[`MultiObjectDetection`](./Assets/PassthroughCameraApiSamples/MultiObjectDetection)** - Uses Unity Inference Engine for real-world object recognition (the starting point for this game)
+* **[`ShaderSample`](./Assets/PassthroughCameraApiSamples/ShaderSample)** - Applies custom GPU effects to camera texture
 
-For comprehensive guides, API reference, and tutorials, visit the official Meta Developers documentation:
+### Documentation
 
 - **[Passthrough Camera API Overview](https://developers.meta.com/horizon/documentation/unity/unity-pca-overview)** - Introduction and key concepts
 - **[Getting Started Guide](https://developers.meta.com/horizon/documentation/unity/unity-pca-documentation)** - Setup, configuration, and usage instructions
 - **[Unity Inference Engine Integration](https://developers.meta.com/horizon/documentation/unity/unity-pca-sentis)** - Using ML/CV models with PCA
 - **[Migration Guide](https://developers.meta.com/horizon/documentation/unity/unity-pca-migration-from-webcamtexture)** - Migrating from WebCamTexture
 
-## Requirements
+## License and credits
 
-- **Unity:** 6000.0.38f1 or newer
-- **Packages:**
-  - [Meta MRUK](https://assetstore.unity.com/packages/tools/integration/meta-mr-utility-kit-272450) (v81 or higher)
-  - [Unity Inference Engine](https://unity.com/sentis) (v2.2.1 for MultiObjectDetection sample)
-- **Hardware:** Quest 3 / Quest 3S with Horizon OS v74 or higher
-- **Permissions:** `horizonos.permission.HEADSET_CAMERA`
-- **Passthrough:** Must be enabled in your project
-
-> [!NOTE]
-> You must use a physical headset or Meta Horizon Link v2.1 or later to preview the passthrough camera. XR Simulator does not currently support Passthrough Camera API.
-
-## Download the Project
-
-First, ensure you have Git LFS installed by running this command:
-
-```bash
-git lfs install
-```
-
-Then, clone this repo using the "Code" button above, or this command:
-
-```bash
-git clone https://github.com/oculus-samples/Unity-PassthroughCameraApiSamples
-```
-
-## Project Content
-
-The project contains **five sample scenes** that demonstrate how to use the **PassthroughCameraAccess** component to access Quest camera data. All sample code and resources are located in the [**`PassthroughCameraApiSamples`**](./Assets/PassthroughCameraApiSamples/) folder:
-
-### Samples
-
-* **[`CameraViewer`](./Assets/PassthroughCameraApiSamples/CameraViewer)** - Displays a 2D canvas with camera feed
-* **[`CameraToWorld`](./Assets/PassthroughCameraApiSamples/CameraToWorld)** - Aligns RGB camera pose with Passthrough and transforms 2D coordinates to 3D world space rays
-* **[`BrightnessEstimation`](./Assets/PassthroughCameraApiSamples/BrightnessEstimation)** - Adapts the experience based on environment brightness
-* **[`MultiObjectDetection`](./Assets/PassthroughCameraApiSamples/MultiObjectDetection)** - Uses Unity Inference Engine for real-world object recognition
-* **[`ShaderSample`](./Assets/PassthroughCameraApiSamples/ShaderSample)** - Applies custom GPU effects to camera texture
-
-### Additional Components
-
-* **[`PassthroughCamera`](./Assets/PassthroughCameraApiSamples/PassthroughCamera)** - C# classes and utilities for camera access
-* **[`StartScene`](./Assets/PassthroughCameraApiSamples/StartScene)** - Menu scene for switching between samples
-
-## Getting Started
-
-1. Clone the GitHub project as described [above](#download-the-project)
-2. Open the project with **Unity 6000.0.38f1** or newer
-3. Open a sample scene from the **[`PassthroughCameraApiSamples`](./Assets/PassthroughCameraApiSamples/)** folder
-4. Use **Meta > Tools > Project Setup Tool** to fix any configuration issues
-5. Build and deploy to your Quest 3/3S device
-
-For detailed setup instructions, API reference, and usage examples, see the **[Getting Started Guide](https://developers.meta.com/horizon/documentation/unity/unity-pca-documentation)**.
-
-## Learn More
-
-For comprehensive information about using the Passthrough Camera API:
-
-- **Setup & Configuration** - [Getting Started Guide](https://developers.meta.com/horizon/documentation/unity/unity-pca-documentation)
-- **Unity Inference Engine Integration** - [ML/CV with PCA](https://developers.meta.com/horizon/documentation/unity/unity-pca-sentis)
-- **Troubleshooting** - See the troubleshooting section in the [Getting Started Guide](https://developers.meta.com/horizon/documentation/unity/unity-pca-documentation#troubleshooting)
-
-## Report an Issue
-
-If you encounter any issues, please report them with:
-
-- **Unity Engine version**
-- **XR plugin** (Oculus XR or Open XR) and version number
-- **Quest device** model and **Horizon OS version**
-- **Logcat logs** (use `adb logcat >> log.txt`)
-- **Video or screenshot** of the issue
-- **Relevant information** about your use case
-
-## License
-
-The [`Oculus License`](./LICENSE.txt) applies to the SDK and supporting material. The [`MIT License`](./Assets/PassthroughCameraApiSamples/LICENSE.txt) applies to only certain, clearly marked documents. If an individual file does not indicate which license it is subject to, then the Oculus License applies.
-
-However,
-* Files from [`Assets/PassthroughCameraApiSamples/MultiObjectDetection/SentisInference/Model`](./Assets/PassthroughCameraApiSamples/MultiObjectDetection/SentisInference/Model) are licensed under [`MIT`](https://github.com/MultimediaTechLab/YOLO/blob/main/LICENSE).
-
-See the [`CONTRIBUTING`](./CONTRIBUTING.md) file for how to help out.
-
-## AI coding agents
-
-This repo is wired up for AI coding agents — `AGENTS.md`, `.vscode/extensions.json`, `.mcp.json`, `.cursor/rules/`, and a few client-specific dotfiles surface the **Meta Horizon** VS Code/Cursor extension, the `hzdb` MCP server, and the Meta Quest skill set automatically.
-
-Full toolchain, including Unity skills and per-client install instructions: [github.com/meta-quest/agentic-tools](https://github.com/meta-quest/agentic-tools).
+- **Meta SDK and samples:** the [Oculus License](./LICENSE.txt) applies to the SDK and supporting material. The [MIT License](./Assets/PassthroughCameraApiSamples/LICENSE.txt) applies to only certain, clearly marked documents. If an individual file from Meta does not indicate its license, the Oculus License applies.
+- **Meta's sample YOLO model:** files in [`SentisInference/Model`](./Assets/PassthroughCameraApiSamples/MultiObjectDetection/SentisInference/Model) are under [MIT](https://github.com/MultimediaTechLab/YOLO/blob/main/LICENSE).
+- **Ball model** (`Assets/[Project]/Models/`): trained with [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics), which is licensed under AGPL-3.0.
+- **Third-party assets:** not included. Their own licenses apply.
