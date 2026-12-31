@@ -4,6 +4,10 @@ A mixed reality game for Meta Quest 3: **throw a real ball at virtual monsters i
 
 The headset cameras find your ball with a custom YOLO model, and the room scan decides where the monsters appear.
 
+[![Ball Hit MR gameplay: a real ball hits virtual monsters on the floor](./Media/BallHitMR.gif)](./Media/BallHitMR.mp4)
+
+**[Watch the full demo video](./Media/BallHitMR.mp4)** (0:50): recording the ball dataset, locking the ball, and playing on Quest 3.
+
 > [!NOTE]
 > This project is built on a copy of Meta's [Unity-PassthroughCameraApiSamples](https://github.com/oculus-samples/Unity-PassthroughCameraApiSamples). The original sample scenes are still included, and Meta's README is kept in [README_META.md](./README_META.md). This project is not affiliated with or endorsed by Meta.
 
@@ -112,6 +116,11 @@ From Meta's original README:
 - **[Getting Started Guide](https://developers.meta.com/horizon/documentation/unity/unity-pca-documentation)** - Setup, configuration, and usage instructions
 - **[Unity Inference Engine Integration](https://developers.meta.com/horizon/documentation/unity/unity-pca-sentis)** - Using ML/CV models with PCA
 - **[Migration Guide](https://developers.meta.com/horizon/documentation/unity/unity-pca-migration-from-webcamtexture)** - Migrating from WebCamTexture
+
+## Contributors
+
+- [@aimuhaiminmuhamad](https://github.com/aimuhaiminmuhamad)
+- [Claude](https://github.com/claude), using [Claude Code](https://claude.com/claude-code)
 
 ## License and credits
 
