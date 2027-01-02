@@ -2,9 +2,10 @@
 Usage: python compare_models.py preview_folder model.onnx [model.onnx ...]
   val  = held-out frames with reviewed labels
   old  = session 20261210_111112, never trained on, labels unreliable: look at the preview
+  web  = Open Images test photos of soccer balls and basketballs, if crop_openimages.py was run (far = whole photo, near = close ball)
   none = val and old frames with the ball painted over, to find false detections
 """
-import sys, time
+import os, pickle, sys, time
 from pathlib import Path
 import cv2, numpy as np, onnxruntime as ort
 
@@ -33,6 +34,22 @@ for f in sorted((ROOT / "dataset/images/val").iterdir()):
     t = [float(v) for v in (ROOT / "dataset/labels/val" / f"{f.stem}.txt").read_text().split()]
     val.append((im, np.array([(t[1] - t[3] / 2) * W, (t[2] - t[4] / 2) * H, t[3] * W, t[4] * H]) if t else None))
 old = [cv2.imread(str(f)) for f in sorted((ROOT.parent / "BallDataset/20261210_111112/images").iterdir())]
+
+views = Path(os.environ.get("YOLOX_DIR", Path.home() / "yolox-ball")) / "openimages/views_test.pkl"
+web = [(cv2.imdecode(np.frombuffer(v["jpg"], "u1"), 1), v) for v in pickle.load(open(views, "rb"))] if views.exists() else []
+
+
+def test_web(session, at):
+    groups = {}
+    for im, v in web:
+        g = [np.array([b[0], b[1], b[2] - b[0], b[3] - b[1]]) * im.shape[0] for b in v["boxes"]]
+        r = [d[0] for d in detect(session, im, at)]
+        found = sum(any(iou(d, t) >= .5 for d in r) for t in g)
+        false = sum(all(iou(d, t) < .3 for t in g) for d in r)
+        n = groups.setdefault((v["kind"], v["view"]), [0, 0, 0, 0])
+        for k, x in enumerate((found, len(g), false, 1)): n[k] += x
+    return ", ".join(f"{k} {w} {n[0] / n[1] * 100:.0f}% found, {n[2] / n[3]:.2f} false/photo" for (k, w), n in sorted(groups.items()))
+
 
 for path in sys.argv[2:]:
     opt = ort.SessionOptions(); opt.intra_op_num_threads = 1
@@ -71,3 +88,5 @@ for path in sys.argv[2:]:
           f"IoU mean {np.mean(ious):.3f} min {min(ious):.2f}, width error {np.mean(center) * 100:.1f}%\n"
           f"  ball painted over: highest {max(blank):.2f}, frames >=0.55: {sum(b >= .55 for b in blank)}/{len(blank)}\n"
           f"  old: frames with a detection >=0.55: {sum(t >= .55 for t in top)}/{len(top)}, >=0.25: {sum(t >= .25 for t in top)}, several boxes: {sum(len(r) > 1 for r in res)}", flush=True)
+    for at in (.55, .4, .3) if web else ():
+        print(f"  web at {at}: {test_web(s, at)}", flush=True)

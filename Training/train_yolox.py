@@ -1,8 +1,9 @@
 """Fine-tunes YOLOX (Apache-2.0, no Ultralytics code) on the ball dataset and exports an ONNX for the Unity converter.
-Usage: python train_yolox.py nano|tiny [epochs]   (0 epochs = only export the last result)
+Usage: python train_yolox.py nano|tiny [epochs] [mix]   (0 epochs = only export the last result)
+  mix = add the Open Images soccer balls and basketballs (fetch_openimages.py, crop_openimages.py). Exports ball_yolox_<size>_mix_320.onnx
 Needs the official repo and weights (github.com/Megvii-BaseDetection/YOLOX) in YOLOX_DIR: src/, yolox_nano.pth, yolox_tiny.pth.
 """
-import math, os, random, sys, time
+import math, os, pickle, random, sys, time
 from concurrent.futures import ThreadPoolExecutor
 from copy import deepcopy
 from pathlib import Path
@@ -49,8 +50,16 @@ def load(split):
     return items
 
 
+def load_views():
+    data = pickle.load(open(YOLOX / "openimages" / "views_train.pkl", "rb"))
+    return [(v["jpg"], v["boxes"]) for v in data]
+
+
 def warp(im, boxes, rng, scale, shift):
     """Random scale, aspect, tilt and position into a SIZE square."""
+    if isinstance(im, bytes):  # Open Images view: still compressed, boxes 0..1
+        im = cv2.imdecode(np.frombuffer(im, "u1"), 1)
+        boxes = boxes * im.shape[0]
     h, w = im.shape[:2]
     a, s, r = math.radians(rng.uniform(-15, 15)), rng.uniform(*scale) * SIZE / w, rng.uniform(0.85, 1.18)
     A = np.array([[s * r * math.cos(a), -s * math.sin(a)], [s * math.sin(a) * r, s * math.cos(a)]])
@@ -67,17 +76,20 @@ def warp(im, boxes, rng, scale, shift):
     return out, np.array(keep, "f4").reshape(-1, 4)
 
 
-def sample(data, rng, mosaic):
+def sample(quest, views, rng, mosaic):
+    def pick():  # a third from the Quest: few photos, but the real camera
+        return rng.choice(quest if not views or rng.random() < 0.35 else views)
+
     if mosaic and rng.random() < 0.5:
         im, boxes, half = np.zeros((SIZE, SIZE, 3), "u1"), [], SIZE // 2
         for q in range(4):
-            tile, b = warp(*rng.choice(data), rng, (0.6, 1.6), 0.15)
+            tile, b = warp(*pick(), rng, (0.6, 1.6), 0.15)
             ox, oy = (q % 2) * half, (q // 2) * half
             im[oy:oy + half, ox:ox + half] = cv2.resize(tile, (half, half), interpolation=cv2.INTER_AREA)
             boxes.append(b / 2 + [ox, oy, ox, oy])
         boxes = np.concatenate(boxes)
     else:
-        im, boxes = warp(*rng.choice(data), rng, (0.35, 1.7), 0.2)
+        im, boxes = warp(*pick(), rng, (0.35, 1.7), 0.2)
     if rng.random() < 0.5:
         im, boxes = im[:, ::-1], np.stack([SIZE - boxes[:, 2], boxes[:, 1], SIZE - boxes[:, 0], boxes[:, 3]], 1)
     hsv = cv2.cvtColor(np.ascontiguousarray(im), cv2.COLOR_BGR2HSV).astype("f4")
@@ -145,12 +157,12 @@ def val_iou(model, data):
     return float(np.mean(ious)), float(np.min(scores))
 
 
-def export(kind):
+def export(kind, name):
     net = build(kind)
-    net.load_state_dict(torch.load(ROOT / "runs" / f"yolox_{kind}" / "best.pt", map_location="cpu"))
+    net.load_state_dict(torch.load(ROOT / "runs" / f"yolox_{name}" / "best.pt", map_location="cpu"))
     net = replace_module(net, nn.SiLU, SiLU).eval()
     (ROOT / "export").mkdir(exist_ok=True)
-    path = ROOT / "export" / f"ball_yolox_{kind}_320.onnx"
+    path = ROOT / "export" / f"ball_yolox_{name}_320.onnx"
     torch.onnx.export(Export(net).eval(), torch.zeros(1, 3, SIZE, SIZE), str(path), opset_version=15,
                       input_names=["images"], output_names=["output"], dynamo=False)
     import onnx, onnxslim
@@ -160,10 +172,13 @@ def export(kind):
 
 def main():
     kind, epochs = sys.argv[1], int(sys.argv[2]) if len(sys.argv) > 2 else 150
+    mix = "mix" in sys.argv[3:]
+    name = f"{kind}_mix" if mix else kind
     if epochs == 0:
-        return export(kind)
+        return export(kind, name)
     torch.manual_seed(0)
     train, val = load("train"), load("val")
+    views = load_views() if mix else []
     model = build(kind).cuda()
     ema = deepcopy(model).eval()
     decay, plain = [], []
@@ -172,16 +187,16 @@ def main():
             (decay if n == "weight" and not isinstance(m, nn.BatchNorm2d) else plain).append(p)
     lr = 0.01 * BATCH / 64
     opt = torch.optim.SGD([{"params": decay, "weight_decay": 5e-4}, {"params": plain}], lr=lr, momentum=0.9, nesterov=True)
-    steps = len(train) // BATCH
+    steps = (len(train) if not mix else 4000) // BATCH
     total, warmup, close = epochs * steps, 3 * steps, int(epochs * 0.85)
     scaler, best, it, t0 = torch.amp.GradScaler("cuda"), -1.0, 0, time.time()
-    out = ROOT / "runs" / f"yolox_{kind}"
+    out = ROOT / "runs" / f"yolox_{name}"
     out.mkdir(parents=True, exist_ok=True)
     pool = ThreadPoolExecutor(6)
     cv2.setNumThreads(1)
 
     def batch(i, mosaic):
-        items = [sample(train, random.Random(i * BATCH + k), mosaic) for k in range(BATCH)]
+        items = [sample(train, views, random.Random(i * BATCH + k), mosaic) for k in range(BATCH)]
         return np.stack([x[0] for x in items]), np.stack([x[1] for x in items])
 
     for ep in range(epochs):
@@ -199,19 +214,19 @@ def main():
             scaler.step(opt)
             scaler.update()
             it += 1
-            d = 0.998 * (1 - math.exp(-it / 300))
+            d = (0.9995 if mix else 0.998) * (1 - math.exp(-it / 300))
             with torch.no_grad():
                 for a, b in zip(ema.state_dict().values(), model.state_dict().values()):
                     a.mul_(d).add_(b, alpha=1 - d) if a.dtype.is_floating_point else a.copy_(b)
             losses.append(loss.item())
-        if ep % 10 == 9 or ep == epochs - 1:
+        if ep % (2 if mix else 10) == (1 if mix else 9) or ep == epochs - 1:
             iou, low = val_iou(ema, val)
             print(f"{kind} epoch {ep + 1}/{epochs} loss {np.mean(losses):.2f} val IoU {iou:.3f} lowest score {low:.2f} ({time.time() - t0:.0f} s)", flush=True)
-            if iou >= best:
+            if iou >= best or mix:  # mix: keep the last epoch, the Quest photos alone can't judge it
                 best = iou
                 torch.save(ema.state_dict(), out / "best.pt")
 
-    export(kind)
+    export(kind, name)
 
 
 if __name__ == "__main__":

@@ -16,6 +16,18 @@ The training code is in `Training/`. Photos (`BallDataset/`) and training result
 
 The ONNX takes RGB 0..1 at 320x320, with output `(1, 4 + classes, N)`.
 
+## Other balls: trained with Open Images (2027-01-02)
+`ball_yolox_nano_mix_320`: 233 Quest photos plus 4092 soccer and basketball photos. Test photos were never trained on. Threshold 0.55.
+
+| Found | One-ball model | Mixed model (in the game) |
+|---|---|---|
+| Own ball, Quest photos | 54 of 54 | 54 of 54 (lowest score 0.87) |
+| Basketball near / far | 6% / 1% | 93% / 76% |
+| Soccer ball near / far | 37% / 17% | 97% / 89% |
+| False detections per photo | 0.04-0.18 | 0.01-0.02 |
+
+Near = one ball fills 15-55% of the width. Web photos differ from the Quest camera: confirm with real balls.
+
 ## YOLOX against YOLO11n (2027-01-02)
 Same photos and split as below, run like Unity on one PC core.
 

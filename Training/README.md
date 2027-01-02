@@ -13,6 +13,14 @@ python train_yolox.py nano           # needs an NVIDIA GPU; writes export/ball_y
 python compare_models.py <preview folder> export/ball_yolox_nano_320.onnx
 ```
 
+The model in the game also learned other soccer balls and basketballs from Open Images:
+
+```
+python fetch_openimages.py           # needs the filtered CSVs, see the docstring; downloads about 1.7 GB
+python crop_openimages.py <preview folder>
+python train_yolox.py nano 50 mix    # about 35 minutes on an RTX 5060 laptop; writes export/ball_yolox_nano_mix_320.onnx
+```
+
 `train_yolox.py` reads the official YOLOX repository and weights from `YOLOX_DIR` (default `~/yolox-ball`): `src/`, `yolox_nano.pth`, `yolox_tiny.pth`, and the extra packages `loguru tabulate psutil pycocotools thop` in `deps/`.
 
 `train.py` and `test_like_unity.py` are for the old YOLO11n model (Ultralytics, AGPL-3.0).

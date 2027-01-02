@@ -1669,8 +1669,8 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_cameraAccess: {fileID: 1373946501}
   m_backend: 512
-  m_model: {fileID: 5022602860645237092, guid: 20183ea544368244b81dde41a9e7bbc0, type: 3}
-  m_labels: {fileID: 4900000, guid: b86b415cf8aa6664bbab5266db93c793, type: 3}
+  m_model: {fileID: 5022602860645237092, guid: 5e6319edbafb408488c01d0cc74f3845, type: 3}
+  m_labels: {fileID: 4900000, guid: a7dfefc83890a5847aee8f32894fc164, type: 3}
   m_scoreThreshold: 0.55
   m_iouThreshold: 0.5
   m_ballClassIds: 00000000
