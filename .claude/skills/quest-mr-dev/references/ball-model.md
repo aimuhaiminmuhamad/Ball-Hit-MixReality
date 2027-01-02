@@ -1,6 +1,7 @@
 # Ball model
 
-Current: YOLO11n, one class (`ball`), 320x320, uint8 Sentis model in `Assets/[Project]/Models/`.
+Current: YOLOX-Nano (Apache-2.0), one class (`ball`), 320x320, full-precision Sentis model in `Assets/[Project]/Models/`.
+**Do not quantize it to 8-bit**: scores drop to 0.00 (checked in Unity, 2027-01-02).
 The training code is in `Training/`. Photos (`BallDataset/`) and training results are not in git.
 
 ## Steps
@@ -8,14 +9,27 @@ The training code is in `Training/`. Photos (`BallDataset/`) and training result
 2. **Pull**: `quest.sh dataset <folder>`
 3. **Label and review.** The recorder's draft labels come from the current model: unreliable if that model is bad. Look at every label. A negative photo has an empty `.txt`.
 4. **Split by blocks of frames, not at random.** Neighboring frames are nearly identical, so a random split leaks validation photos into training.
-5. **Train**: `prepare_dataset.py`, then `train.py`.
-6. **Test like Unity**: `test_like_unity.py`. It stretches the frame to a square as Unity does.
-7. **Convert** in Unity: BallSystem, BallDetector inspector, pick the ONNX, "Convert and assign".
+5. **Train**: `prepare_dataset.py`, then `train_yolox.py nano`.
+6. **Test like Unity**: `compare_models.py`. It stretches the frame to a square as Unity does. Then check the Sentis version with `BallModelInstaller.Check` (batch mode).
+7. **Convert** in Unity: BallSystem, BallDetector inspector, pick the ONNX, "Convert and assign". Without the Editor: `BallModelInstaller.Install`.
 8. **Set the threshold** between the highest false score and the lowest true score.
 
-Export must be `imgsz=320, nms=False, opset=15`, with output `(1, 4 + classes, N)`.
+The ONNX takes RGB 0..1 at 320x320, with output `(1, 4 + classes, N)`.
 
-## Results (2026-12-10)
+## YOLOX against YOLO11n (2027-01-02)
+Same photos and split as below, run like Unity on one PC core.
+
+| | YOLO11n | YOLOX-Nano | YOLOX-Tiny |
+|---|---|---|---|
+| Found at 0.55 | 54 of 54 | 54 of 54 | 54 of 54 |
+| Lowest true / highest false score | 0.81 / 0.49 | 0.90 / 0.00 | 0.90 / 0.69 |
+| Mean box width error | 10.1% | 2.2% | 1.8% |
+| Time per frame | 22 ms | 7 ms | 31 ms |
+| In Unity on the PC | 9.4 ms | 6.8 ms | not tested |
+
+The best YOLOX epoch was picked on the same 54 validation photos, so its box numbers are slightly optimistic. A plain blue ball in the old session is not detected: the model knows one ball only.
+
+## YOLO11n results (2026-12-10)
 287 photos, one room, one ball: 233 train, 54 validation.
 
 | Check | Result |

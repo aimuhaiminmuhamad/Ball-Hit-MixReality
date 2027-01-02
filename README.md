@@ -13,7 +13,7 @@ The headset cameras find your ball with a custom YOLO model, and the room scan d
 
 ## Features
 
-- **Real ball tracking** with the Passthrough Camera API and a YOLO11n model running on the headset
+- **Real ball tracking** with the Passthrough Camera API and a YOLOX-Nano model running on the headset
 - **Choose your ball:** lock the ball you want to play with before the round starts
 - **Monsters on your floor**, placed with the room scan (MRUK)
 - **60-second rounds** with score and high score
@@ -126,5 +126,5 @@ From Meta's original README:
 
 - **Meta SDK and samples:** the [Oculus License](./LICENSE.txt) applies to the SDK and supporting material. The [MIT License](./Assets/PassthroughCameraApiSamples/LICENSE.txt) applies to only certain, clearly marked documents. If an individual file from Meta does not indicate its license, the Oculus License applies.
 - **Meta's sample YOLO model:** files in [`SentisInference/Model`](./Assets/PassthroughCameraApiSamples/MultiObjectDetection/SentisInference/Model) are under [MIT](https://github.com/MultimediaTechLab/YOLO/blob/main/LICENSE).
-- **Ball model** (`Assets/[Project]/Models/`): trained with [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics), which is licensed under AGPL-3.0.
+- **Ball model** (`Assets/[Project]/Models/`): the game uses `ball_yolox_nano_320`, fine-tuned from [YOLOX](https://github.com/Megvii-BaseDetection/YOLOX) (Copyright Megvii Inc.), [Apache-2.0](./Training/LICENSE-YOLOX.txt). The older `ball_yolo11n_320` is not used by the game; it was trained with [Ultralytics YOLO11](https://github.com/ultralytics/ultralytics), AGPL-3.0.
 - **Third-party assets:** not included. Their own licenses apply.

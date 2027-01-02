@@ -7,7 +7,7 @@ namespace BallHit.EditorTools
 {
     /// <summary>
     /// Adds "Convert ONNX → Sentis" to the BallDetector inspector.
-    /// Works with Ultralytics-style YOLO exports (YOLOv8 / YOLO11, nms=False): output shape (1, 4 + classes, N).
+    /// Works with exports of shape (1, 4 + classes, N): Training/train_yolox.py, or Ultralytics YOLOv8 / YOLO11 with nms=False.
     /// The generated model outputs (corners[N,4], classIds[N], scores[N]) — the format BallDetector expects.
     /// </summary>
     [CustomEditor(typeof(BallDetector))]
@@ -18,7 +18,7 @@ namespace BallHit.EditorTools
 
         private ModelAsset m_onnx;
         private string m_outputName = "ball_yolo";
-        private bool m_quantize = true;
+        private bool m_quantize; // 8-bit weights break YOLOX-Nano: scores drop to 0
         private bool m_showConverter = true;
 
         private const string CocoModelPath = "Assets/PassthroughCameraApiSamples/MultiObjectDetection/SentisInference/Model/yolov9sentis.sentis";
@@ -44,7 +44,7 @@ namespace BallHit.EditorTools
             using (new EditorGUILayout.VerticalScope(EditorStyles.helpBox))
             {
                 EditorGUILayout.HelpBox(
-                    "Export from Ultralytics: model.export(format='onnx', imgsz=320, nms=False, opset=15)\n" +
+                    "Train and export with Training/train_yolox.py (YOLOX, Apache-2.0).\n" +
                     "Drop the .onnx into the project, select it below and press Convert.",
                     MessageType.Info);
 
@@ -56,7 +56,7 @@ namespace BallHit.EditorTools
                     if (m_onnx != null) m_outputName = Path.GetFileNameWithoutExtension(AssetDatabase.GetAssetPath(m_onnx));
                 }
                 m_outputName = EditorGUILayout.TextField("Output name", m_outputName);
-                m_quantize = EditorGUILayout.Toggle(new GUIContent("Quantize weights (UInt8)", "Smaller file; same as the Meta sample."), m_quantize);
+                m_quantize = EditorGUILayout.Toggle(new GUIContent("Quantize weights (UInt8)", "Smaller file, but breaks YOLOX-Nano (scores drop to 0). Fine for YOLO11n."), m_quantize);
 
                 using (new EditorGUI.DisabledScope(m_onnx == null || string.IsNullOrWhiteSpace(m_outputName)))
                 {
@@ -123,29 +123,12 @@ namespace BallHit.EditorTools
             if (classCount <= 0)
             {
                 EditorUtility.DisplayDialog("Unsupported model",
-                    $"Expected output shape (1, 4 + classes, N) but got {outShapeText}.\nExport with Ultralytics YOLOv8/YOLO11 and nms=False.",
+                    $"Expected output shape (1, 4 + classes, N) but got {outShapeText}.\nExport with Training/train_yolox.py.",
                     "OK");
                 return;
             }
 
-            // Same post-processing as the Meta sample: centers → corners, best class + score per anchor.
-            var graph = new FunctionalGraph();
-            var input = graph.AddInput(source, 0);
-            var centersToCorners = Functional.Constant(new TensorShape(4, 4), new[]
-            {
-                1f, 0f, 1f, 0f,
-                0f, 1f, 0f, 1f,
-                -0.5f, 0f, 0.5f, 0f,
-                0f, -0.5f, 0f, 0.5f
-            });
-            var output = Functional.Forward(source, input)[0];          // (1, 4+C, N)
-            var boxes = output[0, ..4, ..].Transpose(0, 1);              // (N, 4)
-            var classScores = output[0, 4.., ..].Transpose(0, 1);       // (N, C)
-            var scores = Functional.ReduceMax(classScores, 1);           // (N)
-            var classIds = Functional.ArgMax(classScores, 1);            // (N)
-            var corners = Functional.MatMul(boxes, centersToCorners);    // (N, 4)
-            var model = graph.Compile(corners, classIds, scores);
-
+            var model = AddBoxDecoding(source);
             if (m_quantize) ModelQuantizer.QuantizeWeights(QuantizationType.Uint8, ref model);
 
             Directory.CreateDirectory(OutputFolder);
@@ -173,6 +156,28 @@ namespace BallHit.EditorTools
             EditorUtility.DisplayDialog("Model converted",
                 $"Saved {modelPath}\nClasses: {classCount}\nInput: {source.inputs[0].shape}\n\nAssigned to BallDetector (Ball Class Ids = 0..{classCount - 1}).",
                 "OK");
+        }
+
+        /// <summary>Raw YOLO output (1, 4 + classes, N) to corners, class ids and scores.</summary>
+        internal static Model AddBoxDecoding(Model source)
+        {
+            // Same post-processing as the Meta sample: centers → corners, best class + score per anchor.
+            var graph = new FunctionalGraph();
+            var input = graph.AddInput(source, 0);
+            var centersToCorners = Functional.Constant(new TensorShape(4, 4), new[]
+            {
+                1f, 0f, 1f, 0f,
+                0f, 1f, 0f, 1f,
+                -0.5f, 0f, 0.5f, 0f,
+                0f, -0.5f, 0f, 0.5f
+            });
+            var output = Functional.Forward(source, input)[0];          // (1, 4+C, N)
+            var boxes = output[0, ..4, ..].Transpose(0, 1);              // (N, 4)
+            var classScores = output[0, 4.., ..].Transpose(0, 1);       // (N, C)
+            var scores = Functional.ReduceMax(classScores, 1);           // (N)
+            var classIds = Functional.ArgMax(classScores, 1);            // (N)
+            var corners = Functional.MatMul(boxes, centersToCorners);    // (N, 4)
+            return graph.Compile(corners, classIds, scores);
         }
 
         private void AssignModel(ModelAsset model, TextAsset labels, int[] classIds)

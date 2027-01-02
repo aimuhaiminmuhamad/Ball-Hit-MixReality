@@ -42,7 +42,7 @@ Mixed-reality game for **Meta Quest 3 / 3S**:
 | Package id | `com.ai.VRBall` |
 | Project path | the folder containing this file. It may contain `[brackets]`, which globbing tools misread |
 | Main scene | `Assets/[Project]/Scenes/BallHitGame.unity` (build index 0) |
-| YOLO model (current) | `Assets/[Project]/Models/ball_yolo11n_320.sentis` — custom, 1 class `ball`, input 320×320, score threshold 0.55, backend CPU |
+| YOLO model (current) | `Assets/[Project]/Models/ball_yolox_nano_320.sentis` — YOLOX-Nano (Apache-2.0), custom, 1 class `ball`, input 320×320, **not quantized** (8-bit breaks it), score threshold 0.55, backend CPU |
 
 TMP Essential Resources were imported (LiberationSans SDF). The Dark UI asset's original font is missing → all text uses LiberationSans.
 
@@ -196,6 +196,6 @@ Unity Editor must be **open with this project**. The Unity MCP bridge comes from
 
 1. Record frames on Quest with DatasetRecorder (100–200 frames, held + thrown + far/near, several rooms).
 2. Review/fix draft labels (Roboflow/CVAT); merge with a Roboflow "ball" dataset (YOLOv8 format).
-3. Fine-tune from `yolov8n.pt` (or YOLO11n), 1 class `ball`, `imgsz=320`.
-4. Export: `model.export(format='onnx', imgsz=320, nms=False, opset=15)` — output must be `(1, 4+nc, N)`; avoid end-to-end/NMS-free models (e.g. YOLO26/YOLOv10 style outputs).
+3. Train and export: `Training/train_yolox.py nano`. Do not use Ultralytics models (YOLOv8/11): AGPL-3.0.
+4. Compare with the current model: `Training/compare_models.py`. Output must be `(1, 4+nc, N)`.
 5. In Unity: select BallSystem → BallDetector inspector → pick ONNX → **Convert and assign**. Output goes to `Assets/[Project]/Models/`.
