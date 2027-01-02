@@ -38,12 +38,57 @@ namespace BallHit
         public event Action<float> OnTimeChanged;
         public event Action<int> OnCountdownTick;
 
+        /// <summary>True while the system has the user's attention (Universal Menu, dialog) or the headset is off. Ignore input then.</summary>
+        public static bool SystemHasFocus
+        {
+            get
+            {
+#if UNITY_EDITOR
+                return false; // no headset focus in the Editor
+#else
+                return !OVRManager.hasInputFocus || (OVRManager.instance != null && !OVRManager.instance.isUserPresent);
+#endif
+            }
+        }
+
+        private bool m_paused;
+        private bool m_appPaused;
+
         private const string HighScoreKey = "BallHit.HighScore";
 
         private void Awake()
         {
             Instance = this;
             HighScore = PlayerPrefs.GetInt(HighScoreKey, 0);
+        }
+
+        private void Update() => SetPaused(m_appPaused || SystemHasFocus);
+
+        private void OnApplicationPause(bool paused)
+        {
+            m_appPaused = paused;
+            if (paused) SetPaused(true); // Update may not run again before the app is suspended
+        }
+
+        private void OnDestroy()
+        {
+            Time.timeScale = 1f;
+            AudioListener.pause = false;
+        }
+
+        /// <summary>Freezes the round (timer, enemies, countdown, physics) while still rendering.</summary>
+        private void SetPaused(bool paused)
+        {
+            if (m_paused == paused) return;
+            m_paused = paused;
+            Time.timeScale = paused ? 0f : 1f;
+            AudioListener.pause = paused;
+            m_tracker.ResetMotion(); // the ball may have moved while time stood still
+            foreach (var hand in FindObjectsByType<OVRHand>(FindObjectsInactive.Include, FindObjectsSortMode.None))
+            {
+                foreach (var r in hand.GetComponentsInChildren<Renderer>(true)) r.forceRenderingOff = paused;
+            }
+            Debug.Log($"[GameManager] {(paused ? "Paused" : "Resumed")} in {State}, {TimeLeft:F1} s left");
         }
 
         private IEnumerator Start()
@@ -75,7 +120,7 @@ namespace BallHit
                 yield return null;
                 if (MRUK.Instance == null) continue;
 
-                bool scan = OVRInput.GetDown(OVRInput.RawButton.A);
+                bool scan = !SystemHasFocus && OVRInput.GetDown(OVRInput.RawButton.A);
                 if (!scan && Time.time < nextRetry) continue;
 
                 if (scan)

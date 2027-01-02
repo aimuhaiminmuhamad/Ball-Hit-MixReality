@@ -46,8 +46,24 @@ namespace BallHit
             SetActive(false);
         }
 
-        private void OnEnable() => m_tracker.OnBallObserved += HandleObservation;
-        private void OnDisable() => m_tracker.OnBallObserved -= HandleObservation;
+        private void OnEnable()
+        {
+            m_tracker.OnBallObserved += HandleObservation;
+            m_tracker.OnMotionReset += HandleMotionReset;
+        }
+
+        private void OnDisable()
+        {
+            m_tracker.OnBallObserved -= HandleObservation;
+            m_tracker.OnMotionReset -= HandleMotionReset;
+        }
+
+        private void HandleMotionReset()
+        {
+            m_lastObsTime = -10f; // the next sighting snaps instead of sweeping across the room
+            m_velocity = Vector3.zero;
+            SetActive(false);
+        }
 
         private void HandleObservation(Vector3 position, float time)
         {

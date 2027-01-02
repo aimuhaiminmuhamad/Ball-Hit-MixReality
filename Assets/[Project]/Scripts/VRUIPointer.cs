@@ -26,7 +26,8 @@ namespace BallHit
 
         private void Update()
         {
-            if (!TryGetPointer(out var origin, out var direction, out bool click))
+            // Call TryGetPointer first: it keeps the pinch state current, so a pinch held in a system menu isn't a click later.
+            if (!TryGetPointer(out var origin, out var direction, out bool click) || GameManager.SystemHasFocus)
             {
                 SetHover(null);
                 SetVisual(false, default, default);

@@ -54,6 +54,7 @@ namespace BallHit
         /// <summary>World position of the locked ball and the time it was observed.</summary>
         public event Action<Vector3, float> OnBallObserved;
         public event Action<bool> OnLockChanged;
+        public event Action OnMotionReset;
 
         public BallDetector Detector => m_detector;
 
@@ -107,8 +108,17 @@ namespace BallHit
             OnLockChanged?.Invoke(false);
         }
 
+        /// <summary>Forgets position history but keeps the lock, so old samples can't create a false velocity or hit.</summary>
+        public void ResetMotion()
+        {
+            LastSeenTime = -10f;
+            m_lastVelocity = Vector3.zero;
+            OnMotionReset?.Invoke();
+        }
+
         private void HandleDetections(List<BallDetection> detections, Pose cameraPose)
         {
+            if (Time.timeScale == 0f) return; // paused
             if (IsLocked) TrackLocked(detections, cameraPose);
             else UpdateFocus(detections, cameraPose);
         }

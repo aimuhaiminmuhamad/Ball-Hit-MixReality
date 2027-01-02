@@ -68,9 +68,9 @@ Build yang berhasil belum berarti gamenya benar, karena kamera Quest tidak berfu
 
 ## Sebelum masuk ke repository
 
-- [ ] **Ganti tujuan Git.** `origin` masih mengarah ke repository contoh milik Meta.
+- [x] **Tujuan Git sudah diganti.** `origin` adalah repository game ini, `upstream` adalah contoh milik Meta.
 - [x] **Foto dataset tidak ikut.** `BallDataset/` berisi foto rumah, jadi sudah masuk `.gitignore`. Simpan cadangannya di tempat lain.
-- [ ] **Cek lisensi aset.** `Dark UI` dan `RPG Monster DUO PBR Polyart` adalah aset pihak ketiga. Umumnya aset Unity Asset Store tidak boleh dibagikan di repository publik.
+- [x] **Aset pihak ketiga tidak ikut.** `Dark UI` dan `RPG Monster DUO PBR Polyart` sudah masuk `.gitignore`. Cara mengunduhnya ada di README.
 - [x] **Kode training tersimpan** di folder `Training/`.
 - [x] **Pengaturan pribadi tidak ikut.** `.claude/settings.local.json` sudah masuk `.gitignore`.
 

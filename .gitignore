@@ -22,6 +22,7 @@ Packages/packages-lock.json
 
 # Private: photos of a real home, personal settings
 /BallDataset/
+/docs/PROGRESS.md
 .claude/settings.local.json
 
 # Unity Asset Store assets: licence forbids redistribution, see README

@@ -6,6 +6,7 @@
 > `AGENTS.md` above describes the original Meta sample. **This file describes OUR game built on top of it** and takes priority for anything under `Assets/[Project]/`.
 
 > **Build, device testing, known bugs, ball model:** use the `quest-mr-dev` skill (`.claude/skills/quest-mr-dev/`). Development history (Indonesian): `docs/PENGALAMAN_DEVELOPMENT.md`.
+> **Resuming work? Read `docs/PROGRESS.md` first** (current state and next step; local file, not in git).
 
 ---
 

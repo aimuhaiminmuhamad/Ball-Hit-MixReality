@@ -1700,7 +1700,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: 
   m_cameraAccess: {fileID: 1373946501}
   m_detector: {fileID: 399346899}
-  m_enableRecorder: 1
+  m_enableRecorder: 0
   m_captureButton: 256
   m_autoToggleButton: 512
   m_autoInterval: 0.5
@@ -5357,7 +5357,7 @@ MonoBehaviour:
   m_velocitySmoothing: 0.5
   m_maxSpeed: 15
   m_debugVisual: {fileID: 995992381}
-  m_showDebugVisual: 1
+  m_showDebugVisual: 0
 --- !u!135 &1259129937
 SphereCollider:
   m_ObjectHideFlags: 0

@@ -76,6 +76,8 @@ namespace BallHit
 
         private void Update()
         {
+            if (GameManager.SystemHasFocus) return;
+
             switch (m_game.State)
             {
                 case GameState.Boot:
